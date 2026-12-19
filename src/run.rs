@@ -91,6 +91,8 @@ struct Buffer {
     done: Vec<String>,
     line: String,
     changed: bool,
+    /// Back at the start of the line: what comes next writes over it, but until then it stays.
+    back: bool,
     /// Output has stopped coming.
     closed: bool,
 }
@@ -98,14 +100,22 @@ struct Buffer {
 impl Buffer {
     fn add(&mut self, text: &str) {
         for c in text.chars() {
+            // Colours and other terminal codes would only show as rubbish.
+            let c = if c == '\x1b' { '\u{fffd}' } else { c };
             match c {
-                '\n' => self.done.push(std::mem::take(&mut self.line)),
+                '\n' => {
+                    self.done.push(std::mem::take(&mut self.line));
+                    self.back = false;
+                }
                 // Progress bars go back to the start of the line and write over it.
-                '\r' => self.line.clear(),
-                // Colours and other terminal codes would only show as rubbish.
-                '\x1b' => self.line.push('\u{fffd}'),
+                '\r' => self.back = true,
                 c if c.is_control() && c != '\t' => {}
-                c => self.line.push(c),
+                c => {
+                    if std::mem::take(&mut self.back) {
+                        self.line.clear();
+                    }
+                    self.line.push(c);
+                }
             }
         }
         self.changed = true;
@@ -223,6 +233,16 @@ mod tests {
         assert_eq!(lines, ["one", "two"]);
         assert_eq!(last, "end");
         assert_eq!(code, Some(3));
+    }
+
+    #[test]
+    fn progress_stays_until_written_over() {
+        let mut b = Buffer::default();
+        b.add("progress 10%\rprogress 20%\r");
+        assert_eq!(b.line, "progress 20%");
+        b.add("\ndone\r\n");
+        assert_eq!(b.done, ["progress 20%", "done"]);
+        assert_eq!(b.line, "");
     }
 
     #[test]

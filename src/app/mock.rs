@@ -231,7 +231,12 @@ pub fn icon(file: &Path) -> Result<(), String> {
     c.clear(PAPER);
     outline(&mut c, 16.0, 16.0, w - 32.0, h - 32.0, 5.0, INK);
     outline(&mut c, 28.0, 28.0, w - 56.0, h - 56.0, 2.0, INK);
-    c.text(&fonts, ty(Font::Cinzel, 88.0).bold().track(6.0), w / 2.0, 170.0, Align::Center, INK, "KELPIE");
+    // As big as fits inside the border, with room to spare: the library crops covers a little.
+    let mut size = 88.0;
+    while c.width(&fonts, ty(Font::Cinzel, size).bold().track(4.0), "KELPIE") > w - 150.0 {
+        size -= 2.0;
+    }
+    c.text(&fonts, ty(Font::Cinzel, size).bold().track(4.0), w / 2.0, 170.0, Align::Center, INK, "KELPIE");
     // A horse's head and neck, rising out of the water, mane flying.
     let p = c.path(|p| {
         p.move_to(200.0, 640.0);

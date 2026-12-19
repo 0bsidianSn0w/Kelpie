@@ -29,5 +29,8 @@ scriptlets out of the library. See README.md.
 - Emulator: `~/.cache/jellied-eel/eink-emulator`, on a copy of `machines/kt4` with `--ssh-port 2232
   --wifi-ssh-port 2233` (see ../jellied-eel/CLAUDE.md). Start Kelpie from the library, not over SSH
   during boot, or the home screen covers it. The first tap after a while is sometimes lost.
-- Tried there (0.1.0): first-run tidy, covers from real `# Icon:`s, live output, Stop, Kelpie only
-  (the library drops it, Kelpie still runs it), Exit back home. Not tried: a real KUAL extension, holds.
+- Tried there (0.1.0), with a test KUAL extension (both kinds of item, a submenu, `if`, `checked`,
+  `refresh`, a trailing comma) and test scriptlets: first-run tidy, covers, live output with `\r`
+  progress, Stop, quiet KUAL items going back by themselves, exit codes, hand-over (`exitmenu`),
+  background (`DontUseFBInk`) notices, UseHooks run and refusal, long press, keyboard, shelves, pins,
+  ask first, Recent across restarts, uninstall returning hidden scriptlets. `tap X Y --hold 1.0` holds.

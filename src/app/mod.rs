@@ -1300,6 +1300,7 @@ impl App {
                         Where::Library => "In documents, as now in the library",
                         Where::Kelpie if stuck => "It sets itself up, so it has to stay in the library",
                         Where::Kelpie => "Out of the library; only Kelpie runs it",
+                        Where::Off if stuck => "It sets itself up, so it has to stay in the library",
                         Where::Off => "Kept, but not on Home or any shelf",
                     };
                     lines.push(Line::Row(Row {
