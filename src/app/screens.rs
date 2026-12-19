@@ -26,6 +26,8 @@ pub enum Tap {
     Stop,
     /// Where a scriptlet goes: 0 the library, 1 Kelpie only, 2 off.
     Place(usize),
+    /// Moving it out of the library though it may not work there.
+    PlaceAnyway,
     ChooseShelf,
     PinIt,
     AskFirst,

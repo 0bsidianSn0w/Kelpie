@@ -55,6 +55,14 @@ pub fn kindle(places: &Places) -> Result<(), String> {
         "# DontUseFBInk\n",
     )?;
     sh("tools/wifi.sh", "Wi-Fi reset", "", None, "")?;
+    // One that keeps its tools beside it, which Kelpie warns about before hiding.
+    sh(
+        "tools/fonts.sh",
+        "Install fonts",
+        "",
+        None,
+        "cd \"$(dirname \"$0\")\" && cp fonts/* /mnt/us/fonts\n",
+    )?;
     sh("tools/battery.sh", "Battery report", "", None, "")?;
     sh(
         "Hotfix.sh",
@@ -219,6 +227,11 @@ fn draw_all(folder: &Path, size: (u32, u32), home: &Path) -> Result<(), String> 
     shoot(&mut app, "move-to")?;
     app.stack = vec![Page::Settings];
     shoot(&mut app, "settings")?;
+    let fonts = id(&app, "Install fonts");
+    app.stack = vec![Page::Item(fonts.clone())];
+    shoot(&mut app, "item-doubt")?;
+    app.stack = vec![Page::Doubt(fonts, Where::Kelpie)];
+    shoot(&mut app, "doubt")?;
     app.stack = vec![Page::Ask(id(&app, "Wi-Fi reset"))];
     shoot(&mut app, "ask")
 }

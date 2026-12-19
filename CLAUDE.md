@@ -18,6 +18,10 @@ scriptlets out of the library. See README.md.
   `sh -l -c 'source path; on_run'`. With FBInk, output goes to the screen through `fbink -y 5 -r`.
 - UseHooks: `on_install` runs when the library adds the file, `on_remove` when it leaves `documents`.
   So Kelpie never moves one out (`scriptlet::may_move`).
+- Some scriptlets only work from `documents`. `KNOWN` in `src/scriptlet.rs` lists them (Jobman relaunches itself
+  from `documents/jobman.sh`); add any others found there. `doubt()` reads a script for signs it depends on
+  where it is (its own documents path, `dirname "$0"`, its `.sdr`) and Kelpie warns before hiding those.
+  `kelpie list` prints both verdicts, for checking real scriptlets for false alarms.
 - KUAL: kual-next is GPL-3 (fine, Kelpie is too), KUALA is CC0. Formats are in `src/kual.rs`.
 - Discord wasn't read: it needs an account.
 

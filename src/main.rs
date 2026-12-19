@@ -41,6 +41,11 @@ fn list() {
     let places = kindle::Places::find();
     for s in scriptlet::scan(&places) {
         println!("{:<40} {}  {}", s.name(), s.place.words(), s.rel.display());
+        for (what, why) in [("stays", &s.stays), ("doubt", &s.doubt)] {
+            if let Some(w) = why {
+                println!("    {what}: {}", w.long);
+            }
+        }
     }
     let menu = kual::load(&places.extensions, &kindle::model());
     fn show(items: &[kual::Entry], depth: usize) {

@@ -42,6 +42,7 @@ fn offers_to_tidy_at_first_and_not_again() {
         .filter(|(_, t)| matches!(t, Target::Toggle(_)))
         .map(|(i, _)| i)
         .collect();
+    // Not Hotfix, which sets itself up, nor Jobman, which only works from the library.
     assert_eq!(rows.len(), 5);
     for i in rows {
         app.tap(Tap::Item(i));
@@ -49,7 +50,8 @@ fn offers_to_tidy_at_first_and_not_again() {
     app.tap(Tap::TidyYes);
     assert!(app.stack.is_empty());
     assert_eq!(app.scriptlets.iter().filter(|s| s.place == Where::Kelpie).count(), 6);
-    assert!(app.places.hidden.join("jobman.sh").exists());
+    assert!(app.places.hidden.join("KOReader.sh").exists());
+    assert!(app.places.documents.join("jobman.sh").exists());
     let again = App::new(app.places.clone(), (600, 744), channel().0);
     assert!(again.stack.is_empty());
 }
@@ -115,7 +117,7 @@ fn kual_items_that_leave_hand_over() {
 }
 
 #[test]
-fn moves_scriptlets_but_not_ones_that_set_themselves_up() {
+fn moves_scriptlets_but_not_ones_that_must_stay() {
     let (mut app, _rx, _t) = app();
     app.tap(Tap::TidyNo);
     let hotfix = id(&app, "Hotfix");
@@ -130,6 +132,32 @@ fn moves_scriptlets_but_not_ones_that_set_themselves_up() {
     assert!(!app.all().iter().any(|(i, _)| *i == wifi));
     app.tap(Tap::Place(0));
     assert!(app.places.documents.join("tools/wifi.sh").exists());
+    // Jobman is known not to work anywhere else.
+    let jobman = id(&app, "Jobman");
+    app.stack = vec![Page::Item(jobman)];
+    app.tap(Tap::Place(1));
+    assert!(app.places.documents.join("jobman.sh").exists());
+    assert!(app.notice.as_deref().unwrap().contains("documents/jobman.sh"));
+}
+
+#[test]
+fn warns_before_hiding_one_that_may_not_work() {
+    let (mut app, _rx, _t) = app();
+    app.tap(Tap::TidyNo);
+    let fonts = id(&app, "Install fonts");
+    app.stack = vec![Page::Item(fonts.clone())];
+    app.tap(Tap::Place(1));
+    assert_eq!(app.top(), Some(&Page::Doubt(fonts.clone(), Where::Kelpie)));
+    app.draw();
+    app.tap(Tap::Back);
+    assert!(app.places.documents.join("tools/fonts.sh").exists());
+    app.tap(Tap::Place(1));
+    app.tap(Tap::PlaceAnyway);
+    assert_eq!(app.top(), Some(&Page::Item(fonts)));
+    assert!(app.places.hidden.join("tools/fonts.sh").exists());
+    // Back into the library needs no asking.
+    app.tap(Tap::Place(0));
+    assert!(app.places.documents.join("tools/fonts.sh").exists());
 }
 
 #[test]
@@ -178,4 +206,20 @@ fn every_page_draws() {
     let t = tempfile::tempdir().unwrap();
     mockups(t.path(), (600, 744)).unwrap();
     mockups(t.path(), (1072, 1448 - 100)).unwrap();
+}
+
+#[test]
+fn tidy_says_why_one_must_stay() {
+    let (mut app, _rx, _t) = app();
+    app.draw();
+    let i = app
+        .targets
+        .iter()
+        .position(|t| matches!(t, Target::Explain(id, _) if id.contains("jobman")))
+        .unwrap();
+    app.tap(Tap::Item(i));
+    assert!(app.notice.as_deref().unwrap().contains("documents/jobman.sh"));
+    assert!(matches!(app.top(), Some(Page::Tidy(c)) if c.is_empty()));
+    app.tap(Tap::Details(i));
+    assert!(matches!(app.top(), Some(Page::Item(id)) if id.contains("jobman")));
 }

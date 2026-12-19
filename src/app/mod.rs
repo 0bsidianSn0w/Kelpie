@@ -90,6 +90,8 @@ enum Page {
     MoveTo(String),
     /// Making sure, for something that asks first.
     Ask(String),
+    /// Making sure, before moving a scriptlet that may not work out of the library.
+    Doubt(String, Where),
     RemoveShelf(String),
     /// Scriptlets to move out of the library, the ticked ones.
     Tidy(BTreeSet<String>),
@@ -113,6 +115,8 @@ enum Target {
     /// Put the thing on this shelf, or on none.
     Choose(Option<String>),
     NewShelf,
+    /// Say why, as for something that has to stay in the library.
+    Explain(String, String),
     Nothing,
 }
 
@@ -481,6 +485,8 @@ impl App {
             Tap::Item(i) => self.chose(i),
             Tap::Details(i) => match self.targets.get(i).cloned() {
                 Some(Target::Act(id) | Target::Open(id) | Target::Toggle(id)) => self.push(Page::Item(id)),
+                // In Tidy, a row that can't be ticked still has a page.
+                Some(Target::Explain(id, _)) => self.push(Page::Item(id)),
                 _ => self.chose(i),
             },
             Tap::Pin(i) => {
@@ -518,7 +524,21 @@ impl App {
             }
             Tap::Place(p) => {
                 if let Some(Page::Item(id)) = self.top().cloned() {
-                    self.place(&id, Where::ALL[p.min(2)]);
+                    let to = Where::ALL[p.min(2)];
+                    let doubtful = matches!(self.act(&id), Some(Act::Sh(s))
+                        if s.place == Where::Library && to != Where::Library && s.doubt.is_some()
+                            && s.stays.is_none());
+                    if doubtful {
+                        self.push(Page::Doubt(id, to));
+                    } else {
+                        self.place(&id, to);
+                    }
+                }
+            }
+            Tap::PlaceAnyway => {
+                if let Some(Page::Doubt(id, to)) = self.top().cloned() {
+                    self.pop();
+                    self.place(&id, to);
                 }
             }
             Tap::ChooseShelf => {
@@ -624,6 +644,7 @@ impl App {
                 }
             }
             Target::NewShelf => self.tap(Tap::NewShelf),
+            Target::Explain(_, why) => self.say(why),
             Target::Nothing => self.dirty = false,
         }
     }
@@ -1160,6 +1181,22 @@ impl App {
                 add("New shelf…".into(), false, Target::NewShelf, &mut lines);
                 list("Choose a shelf", &format!("Where {} goes on Home.", self.name_of(id)), lines)
             }
+            Page::Doubt(id, to) => {
+                let why = match self.act(id) {
+                    Some(Act::Sh(s)) => s.doubt.as_ref().map_or(String::new(), |w| w.long.clone()),
+                    _ => String::new(),
+                };
+                let what = if *to == Where::Off { "Turn it off" } else { "Move it anyway" };
+                View::Question {
+                    title: "Out of the library?".into(),
+                    words: format!("{} may not work out of the library.", self.name_of(id)),
+                    more: vec![why, "If it stops working, put it back in the library from its page.".into()],
+                    buttons: vec![
+                        ("Keep it in the library".into(), Tap::Back),
+                        (what.into(), Tap::PlaceAnyway),
+                    ],
+                }
+            }
             Page::Ask(id) => View::Question {
                 title: "Run it?".into(),
                 words: format!("Run {}?", self.name_of(id)),
@@ -1193,13 +1230,22 @@ impl App {
                     if let Line::Row(r) = &mut row {
                         if may {
                             r.check = Some(chosen.contains(&id));
-                            r.tap = Some(Tap::Item(t.len()));
-                        } else {
-                            r.sub = "Sets itself up, so it stays".into();
+                        }
+                        r.tap = Some(Tap::Item(t.len()));
+                        // Holding it opens its page, as anywhere else.
+                        r.hold = Some(Tap::Details(t.len()));
+                        if let Some(why) = s.stays.as_ref().or(s.doubt.as_ref()) {
+                            r.sub = why.short.into();
                         }
                     }
                     lines.push(row);
-                    t.push(if may { Target::Toggle(id) } else { Target::Nothing });
+                    t.push(match (&s.stays, may) {
+                        (_, true) => Target::Toggle(id),
+                        (Some(why), false) => {
+                            Target::Explain(id, format!("{} It has to stay in the library.", why.long))
+                        }
+                        (None, false) => Target::Nothing,
+                    });
                 }
                 let n = chosen.len();
                 View::List {
@@ -1294,13 +1340,13 @@ impl App {
             Act::Sh(s) => {
                 lines.push(row("Run it", String::new(), Tap::Run));
                 lines.push(Line::Section("Where it shows".into()));
-                let stuck = scriptlet::may_move(s, Where::Kelpie).is_err() && s.place == Where::Library;
+                let stuck = s.stays.as_ref().filter(|_| s.place == Where::Library);
                 for (i, w) in Where::ALL.into_iter().enumerate() {
                     let sub = match w {
                         Where::Library => "In documents, as now in the library",
-                        Where::Kelpie if stuck => "It sets itself up, so it has to stay in the library",
+                        _ if stuck.is_some() => stuck.map_or("", |w| w.short),
+                        Where::Kelpie if s.doubt.is_some() => "Out of the library, where it may not work",
                         Where::Kelpie => "Out of the library; only Kelpie runs it",
-                        Where::Off if stuck => "It sets itself up, so it has to stay in the library",
                         Where::Off => "Kept, but not on Home or any shelf",
                     };
                     lines.push(Line::Row(Row {

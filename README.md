@@ -11,7 +11,9 @@ KUAL's better-looking cousin: one launcher on a jailbroken Kindle for both KUAL 
 - **Scriptlets out of the library.** A scriptlet can be *in the library and Kelpie*, *Kelpie only* (moved to
   `/mnt/us/kelpie/scriptlets`, so the library no longer lists it) or *turned off* (`/mnt/us/kelpie/off`).
   Moving one back puts it where it was. One with `# UseHooks` always stays, as leaving `documents` would run
-  its `on_remove`. On first run Kelpie offers to tidy the library, with nothing ticked.
+  its `on_remove`; so do scriptlets known to work only from there (Jobman). Kelpie also reads each scriptlet
+  for signs it depends on where it is, and warns before hiding one. On first run Kelpie offers to tidy the
+  library, with nothing ticked.
 - **Covers.** A scriptlet's `# Icon:` (a `data:` picture or a path) is its cover, as in the library.
 - **Live output.** A scriptlet that shows its output (the usual kind) or a KUAL item that stays in the
   menu runs on a page that fills as it prints, with Stop (the whole process group, politely then not).

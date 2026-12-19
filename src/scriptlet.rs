@@ -91,6 +91,70 @@ pub struct Scriptlet {
     pub rel: PathBuf,
     pub place: Place,
     pub header: Header,
+    /// Why it has to stay in the library, if it does.
+    pub stays: Option<Why>,
+    /// Why it might not work out of the library, from reading it.
+    pub doubt: Option<Why>,
+}
+
+/// A reason, short for a row and long for a notice.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Why {
+    pub short: &'static str,
+    pub long: String,
+}
+
+/// Scriptlets known not to work out of `documents`: (file name, `# Name:`, why), either matching.
+/// Names are matched without regard to case.
+const KNOWN: &[(&str, &str, &str)] = &[(
+    "jobman.sh",
+    "Jobman",
+    "Jobman starts itself again from documents/jobman.sh, so it only works from there.",
+)];
+
+/// Why a scriptlet has to stay in the library: it sets itself up there, or it's known not to work
+/// anywhere else.
+fn stays(rel: &Path, header: &Header) -> Option<Why> {
+    if header.hooks {
+        return Some(Why {
+            short: "Sets itself up, so it stays",
+            long: "It sets itself up when the library adds it, and the library would undo that if it \
+                   left."
+                .into(),
+        });
+    }
+    let file = rel.file_name()?.to_string_lossy().to_lowercase();
+    let name = header.name.as_deref().unwrap_or_default().to_lowercase();
+    KNOWN
+        .iter()
+        .find(|(f, n, _)| file == *f || name == n.to_lowercase())
+        .map(|(_, _, why)| Why { short: "Only works from the library", long: (*why).into() })
+}
+
+/// Signs in a script that it depends on where it is. `rel` is where it is under `documents`.
+fn doubt(rel: &Path, text: &str) -> Option<Why> {
+    // The picture in the header is long and says nothing about the rest.
+    let body: String =
+        text.split(['\n', '\r']).filter(|l| !l.trim_start().starts_with('#')).collect::<Vec<_>>().join("\n");
+    let rel = rel.to_string_lossy();
+    let mut why = vec![];
+    if body.contains(&format!("documents/{rel}")) {
+        why.push(format!("It names its own place, documents/{rel}, which it wouldn't be in any more."));
+    } else if body.contains(&format!("{rel}.sdr")) || body.contains("$0.sdr") || body.contains("${0}.sdr") {
+        why.push("It uses the folder the library keeps beside it, which would stay behind.".into());
+    }
+    let own_folder = [
+        "dirname \"$0\"",
+        "dirname $0",
+        "dirname \"${0}\"",
+        "${0%/*}",
+        "readlink -f \"$0\"",
+        "realpath \"$0\"",
+    ];
+    if own_folder.iter().any(|w| body.contains(w)) {
+        why.push("It looks for files beside itself, which would stay behind in documents.".into());
+    }
+    (!why.is_empty()).then(|| Why { short: "May not work out of the library", long: why.join(" ") })
 }
 
 impl Scriptlet {
@@ -120,7 +184,8 @@ pub fn scan(p: &Places) -> Vec<Scriptlet> {
             let Some(text) = read(&root.join(&rel)) else { continue };
             let header = Header::read(&text);
             if !header.ours {
-                out.push(Scriptlet { rel, place, header });
+                let (stays, doubt) = (stays(&rel, &header), doubt(&rel, &text));
+                out.push(Scriptlet { rel, place, header, stays, doubt });
             }
         }
     }
@@ -164,15 +229,11 @@ pub fn may_move(s: &Scriptlet, to: Place) -> Result<(), String> {
     if s.place == to {
         return Err("It's there already.".into());
     }
-    // Leaving the library runs the script's `on_remove`, which undoes whatever `on_install` set up.
-    if s.header.hooks && s.place == Place::Library {
-        return Err(format!(
-            "{} sets itself up when the library adds it, and the library would undo that if it \
-             left. It has to stay in the library.",
-            s.name()
-        ));
+    // Leaving the library runs a UseHooks script's `on_remove`, which undoes what `on_install` did.
+    match &s.stays {
+        Some(why) if s.place == Place::Library => Err(format!("{} It has to stay in the library.", why.long)),
+        _ => Ok(()),
     }
-    Ok(())
 }
 
 /// Moves a scriptlet's file, keeping its place under the folder. The library notices on its own.
@@ -260,6 +321,24 @@ mod tests {
     }
 
     #[test]
+    fn knows_which_must_stay_and_which_may_not_work() {
+        let h = |t: &str| Header::read(t);
+        let jobman = h("#!/bin/sh\n# Name: Jobman\n");
+        assert!(stays(Path::new("jobman.sh"), &h("# Name: Other\n")).is_some());
+        assert!(stays(Path::new("x/other.sh"), &jobman).is_some());
+        assert!(stays(Path::new("x.sh"), &h("# UseHooks\n")).is_some());
+        assert!(stays(Path::new("x.sh"), &h("# Name: Fine\n")).is_none());
+        let d = |rel: &str, t: &str| doubt(Path::new(rel), t);
+        assert!(d("a/b.sh", "setsid sh /mnt/us/documents/a/b.sh --again &\n").is_some());
+        assert!(d("b.sh", "cd \"$(dirname \"$0\")\"\n./tool\n").is_some());
+        assert!(d("b.sh", "cat \"${0%/*}/data\"\n").is_some());
+        assert!(d("b.sh", "ls /mnt/us/documents/b.sh.sdr\n").is_some());
+        assert!(d("b.sh", "echo hello\ncp a /mnt/us/documents/books/\n").is_none());
+        // Headers say nothing about how it runs.
+        assert!(d("b.sh", "# Icon: /mnt/us/documents/b.sh.png\necho hi\n").is_none());
+    }
+
+    #[test]
     fn decodes_pictures() {
         let t = tempfile::tempdir().unwrap();
         let p = Places::under(&t.path().join("usb"), t.path().join("data"));
@@ -267,6 +346,8 @@ mod tests {
             rel: "x.sh".into(),
             place: Place::Library,
             header: Header { icon: Some(icon.into()), ..Header::default() },
+            stays: None,
+            doubt: None,
         };
         assert_eq!(icon_bytes(&s("data:image/png;base64,aGk="), &p).unwrap(), b"hi");
         fs::create_dir_all(&p.documents).unwrap();
