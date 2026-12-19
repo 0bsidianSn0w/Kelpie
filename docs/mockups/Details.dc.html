@@ -23,17 +23,19 @@ button{font-family:inherit}
   </div>
 
   <div style="display: flex; gap: 18px; align-items: center; padding: 12px 30px 0">
-    <span style="width: 72px; height: 72px; border-radius: 18px; background: #111; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: 600; flex: none">Jb</span>
+    <span role="img" aria-label="Jobman cover" style="width: 96px; height: 128px; border: 1.5px solid #111; border-radius: 4px; background: repeating-linear-gradient(45deg, #111 0 9px, #fff 9px 18px); box-shadow: 5px 5px 0 #bbb; flex: none"></span>
     <div style="display: flex; flex-direction: column; gap: 2px">
       <h1 style="margin: 0; font-size: 32px; font-weight: 600; line-height: 1.1">Jobman</h1>
       <span style="font-size: 15px; color: #444">Scriptlet · list and stop running processes</span>
+      <span style="font-family: monospace; font-size: 13px; color: #111; margin-top: 6px">{{path}}</span>
+      <span style="font-size: 14px; color: #444; margin-top: 4px; text-decoration: underline">Change cover</span>
     </div>
   </div>
 
-  <div style="padding: 24px 30px 8px; font-size: 16px; font-weight: 600; color: #444">Where it shows</div>
+  <div style="padding: 18px 30px 8px; font-size: 16px; font-weight: 600; color: #444">Where it shows</div>
   <div role="radiogroup" aria-label="Where it shows" style="display: flex; flex-direction: column; gap: 10px; padding: 0 30px">
     <sc-for list="{{places}}" as="p" hint-placeholder-count="3">
-      <button role="radio" aria-checked="{{p.on}}" onClick="{{p.pick}}" style="display: flex; gap: 14px; align-items: center; text-align: left; padding: 12px 16px; border: {{p.border}}; border-radius: 12px; background: #fff; color: #111">
+      <button role="radio" aria-checked="{{p.on}}" onClick="{{p.pick}}" style="display: flex; gap: 14px; align-items: center; text-align: left; padding: 9px 16px; border: {{p.border}}; border-radius: 12px; background: #fff; color: #111">
         <span style="width: 22px; height: 22px; border: 2px solid #111; border-radius: 11px; display: flex; align-items: center; justify-content: center; flex: none"><span style="width: 12px; height: 12px; border-radius: 6px; background: {{p.dot}}"></span></span>
         <span style="display: flex; flex-direction: column; gap: 2px">
           <span style="font-size: 18px; font-weight: 500">{{p.name}}</span>
@@ -45,7 +47,7 @@ button{font-family:inherit}
 
   <div style="display: flex; flex-direction: column; margin: 18px 30px 0; border-top: 1px solid #111">
     <sc-for list="{{opts}}" as="o" hint-placeholder-count="4">
-      <div style="display: flex; align-items: center; height: 54px; border-bottom: 1px solid #ccc; font-size: 18px">
+      <div style="display: flex; align-items: center; height: 50px; border-bottom: 1px solid #ccc; font-size: 18px">
         <span style="flex: 1">{{o.name}}</span>
         <span style="font-size: 16px; color: #333">{{o.value}}</span>
         <sc-if value="{{o.toggle}}" hint-placeholder-val="{{true}}">
@@ -55,7 +57,6 @@ button{font-family:inherit}
     </sc-for>
   </div>
 
-  <div style="padding: 14px 30px 0; font-size: 14px; color: #444; line-height: 1.4">File: <span style="font-family: monospace; font-size: 13px; color: #111">{{path}}</span></div>
 
   <div style="margin-top: auto; padding: 0 30px 24px; display: flex; gap: 12px">
     <button style="flex: 1; height: 52px; border: 1.5px solid #111; border-radius: 26px; background: #fff; font-size: 17px; color: #111">Rename</button>
@@ -68,9 +69,9 @@ class Component extends DCLogic {
   constructor(p) { super(p); this.state = { place: 1 }; }
   renderVals() {
     const list = [
-      { name: 'Library and Kelpie', note: 'Stays in documents/, as it is today', path: '/mnt/us/documents/jobman.sh' },
-      { name: 'Kelpie only', note: 'Moved out of the library; only Kelpie runs it', path: '/mnt/us/kelpie/scriptlets/jobman.sh' },
-      { name: 'Turned off', note: 'Kept, but not shown anywhere', path: '/mnt/us/kelpie/off/jobman.sh' }
+      { name: 'Library and Kelpie', note: 'Stays in documents/, as it is today', path: 'documents/jobman.sh' },
+      { name: 'Kelpie only', note: 'Moved out of the library; only Kelpie runs it', path: 'kelpie/scriptlets/jobman.sh' },
+      { name: 'Turned off', note: 'Kept, but not shown anywhere', path: 'kelpie/off/jobman.sh' }
     ];
     const tg = (name, on) => ({ name, value: '', toggle: true, track: on ? '#111' : '#fff', knob: on ? '#fff' : '#111', side: on ? 'flex-end' : 'flex-start' });
     return {

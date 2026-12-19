@@ -34,7 +34,12 @@ button{font-family:inherit}
   <div style="display: flex; flex-direction: column; padding: 0 30px; border-top: 1px solid #111; margin: 0 30px; padding: 0">
     <sc-for list="{{rows}}" as="r" hint-placeholder-count="9">
       <div style="display: flex; align-items: center; gap: 14px; height: 62px; border-bottom: 1px solid #ccc">
-        <span style="width: 36px; height: 36px; border: 1.5px solid #111; border-radius: {{r.radius}}; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; flex: none">{{r.glyph}}</span>
+        <sc-if value="{{r.cover}}" hint-placeholder-val="{{false}}">
+          <span aria-hidden="true" style="width: 36px; height: 48px; border: 1px solid #111; border-radius: 2px; background: {{r.art}}; flex: none"></span>
+        </sc-if>
+        <sc-if value="{{r.plain}}" hint-placeholder-val="{{true}}">
+          <span style="width: 36px; height: 36px; margin: 0 0; border: 1.5px solid #111; border-radius: {{r.radius}}; background: {{r.bg}}; color: {{r.fg}}; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; flex: none">{{r.glyph}}</span>
+        </sc-if>
         <span style="display: flex; flex-direction: column; flex: 1; min-width: 0; gap: 1px">
           <span style="font-size: 19px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.name}}</span>
           <span style="font-size: 14px; color: #555">{{r.note}}</span>
@@ -64,8 +69,21 @@ button{font-family:inherit}
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":600,"height":800}}'>
 class Component extends DCLogic {
   renderVals() {
-    const k = (name, note, menu) => ({ name, note, glyph: 'K', radius: '8px', hidden: false, menu, runs: !menu });
-    const s = (name, note, hidden) => ({ name, note, glyph: '>_', radius: '18px', hidden, menu: false, runs: true });
+    const ART = {
+      'Jobman': 'repeating-linear-gradient(45deg, #111 0 6px, #fff 6px 12px)',
+      'KOReader': 'radial-gradient(circle at 50% 38%, #fff 0 17%, #888 18% 30%, #222 31%)',
+      'USBNet': 'repeating-linear-gradient(90deg, #222 0 4px, #ddd 4px 10px)',
+      'Screenshot': 'linear-gradient(#ddd 0 40%, #666 40% 60%, #111 60%)',
+      'Take screenshot': 'linear-gradient(#ddd 0 40%, #666 40% 60%, #111 60%)',
+      'Restart framework': 'conic-gradient(#111 0 25%, #eee 0 50%, #111 0 75%, #eee 0) 0 0 / 16px 16px',
+      'Toggle airplane mode': 'linear-gradient(160deg, #eee 0 45%, #777 45% 55%, #222 55%)',
+      'Clear thumbnail cache': 'radial-gradient(circle, #111 2px, transparent 2.5px) 0 0 / 9px 9px, #d8d8d8',
+      'Wi-Fi on / off': 'repeating-radial-gradient(circle at 50% 100%, #111 0 4px, #eee 4px 10px)',
+      'Night mode': 'radial-gradient(circle at 64% 34%, #eee 0 16%, #111 17%)',
+      'Sync KOReader stats': 'linear-gradient(90deg, #111 0 20%, #555 20% 40%, #999 40% 60%, #ccc 60% 80%, #eee 80%)'
+    };
+    const k = (name, note, menu) => ({ name, note, glyph: 'K', radius: '8px', bg: '#fff', fg: '#111', cover: false, plain: true, hidden: false, menu, runs: !menu });
+    const s = (name, note, hidden) => ({ name, note, glyph: name.slice(0, 2), radius: '8px', bg: '#111', fg: '#fff', art: ART[name], cover: !!ART[name], plain: !ART[name], hidden, menu: false, runs: true });
     return {
       rows: [
         k('Helper', 'KUAL · 14 items', true),
@@ -76,7 +94,7 @@ class Component extends DCLogic {
         s('Restart framework', 'Scriptlet · Kelpie only', true),
         s('Toggle airplane mode', 'Scriptlet · also in library', false),
         s('Clear thumbnail cache', 'Scriptlet · Kelpie only', true),
-        s('Battery report', 'Scriptlet · also in library', false)
+        s('Battery report', 'Scriptlet · also in library, no cover', false)
       ]
     };
   }

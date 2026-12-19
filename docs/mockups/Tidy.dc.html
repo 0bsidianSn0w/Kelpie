@@ -30,6 +30,7 @@ button{font-family:inherit}
     <sc-for list="{{rows}}" as="r" hint-placeholder-count="9">
       <label style="display: flex; align-items: center; gap: 14px; height: 46px; border-bottom: 1px solid #ccc; font-size: 18px; cursor: pointer">
         <input type="checkbox" checked="{{r.on}}" onChange="{{r.flip}}" style="width: 24px; height: 24px; accent-color: #111; margin: 0">
+        <span aria-hidden="true" style="width: 27px; height: 36px; border: 1px solid #111; border-radius: 2px; background: {{r.art}}; flex: none"></span>
         <span style="flex: 1">{{r.name}}</span>
         <span style="font-size: 15px; color: #444">{{r.shelf}}</span>
       </label>
@@ -52,6 +53,19 @@ class Component extends DCLogic {
     this.state = { off: { 'Toggle airplane mode': true, 'Battery report': true } };
   }
   renderVals() {
+    const ART = {
+      'Jobman': 'repeating-linear-gradient(45deg, #111 0 6px, #fff 6px 12px)',
+      'KOReader': 'radial-gradient(circle at 50% 38%, #fff 0 17%, #888 18% 30%, #222 31%)',
+      'USBNet': 'repeating-linear-gradient(90deg, #222 0 4px, #ddd 4px 10px)',
+      'Screenshot': 'linear-gradient(#ddd 0 40%, #666 40% 60%, #111 60%)',
+      'Take screenshot': 'linear-gradient(#ddd 0 40%, #666 40% 60%, #111 60%)',
+      'Restart framework': 'conic-gradient(#111 0 25%, #eee 0 50%, #111 0 75%, #eee 0) 0 0 / 16px 16px',
+      'Toggle airplane mode': 'linear-gradient(160deg, #eee 0 45%, #777 45% 55%, #222 55%)',
+      'Clear thumbnail cache': 'radial-gradient(circle, #111 2px, transparent 2.5px) 0 0 / 9px 9px, #d8d8d8',
+      'Wi-Fi on / off': 'repeating-radial-gradient(circle at 50% 100%, #111 0 4px, #eee 4px 10px)',
+      'Night mode': 'radial-gradient(circle at 64% 34%, #eee 0 16%, #111 17%)',
+      'Sync KOReader stats': 'linear-gradient(90deg, #111 0 20%, #555 20% 40%, #999 40% 60%, #ccc 60% 80%, #eee 80%)'
+    };
     const list = [
       ['Jobman', 'System & tweaks'], ['Restart framework', 'System & tweaks'],
       ['Clear thumbnail cache', 'System & tweaks'], ['Toggle airplane mode', 'Network'],
@@ -60,7 +74,7 @@ class Component extends DCLogic {
     ];
     const off = this.state.off;
     const rows = list.map(([name, shelf]) => ({
-      name, shelf, on: !off[name],
+      name, shelf, on: !off[name], art: ART[name] || '#111',
       flip: () => this.setState({ off: { ...off, [name]: !off[name] } })
     }));
     const n = rows.filter((r) => r.on).length;

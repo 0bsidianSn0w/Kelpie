@@ -36,8 +36,8 @@ button{font-family:inherit}
   <div style="padding: 22px 30px 0; font-size: 16px; font-weight: 600; color: #444">Pinned</div>
   <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; padding: 12px 30px 0">
     <sc-for list="{{pins}}" as="p" hint-placeholder-count="4">
-      <button style="height: 118px; border: 1.5px solid #111; border-radius: 14px; background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 8px">
-        <span style="width: 46px; height: 46px; border-radius: 12px; background: #111; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 600">{{p.mono}}</span>
+      <button style="height: 132px; border: 1.5px solid #111; border-radius: 14px; background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 8px">
+        <span aria-hidden="true" style="width: 60px; height: 80px; border: 1px solid #111; border-radius: 3px; background: {{p.art}}; box-shadow: 3px 3px 0 #bbb"></span>
         <span style="font-size: 15px; color: #111; line-height: 1.15; text-align: center">{{p.name}}</span>
       </button>
     </sc-for>
@@ -70,14 +70,22 @@ button{font-family:inherit}
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":600,"height":800}}'>
 class Component extends DCLogic {
   renderVals() {
+    const ART = {
+      'Jobman': 'repeating-linear-gradient(45deg, #111 0 6px, #fff 6px 12px)',
+      'KOReader': 'radial-gradient(circle at 50% 38%, #fff 0 17%, #888 18% 30%, #222 31%)',
+      'USBNet': 'repeating-linear-gradient(90deg, #222 0 4px, #ddd 4px 10px)',
+      'Screenshot': 'linear-gradient(#ddd 0 40%, #666 40% 60%, #111 60%)',
+      'Take screenshot': 'linear-gradient(#ddd 0 40%, #666 40% 60%, #111 60%)',
+      'Restart framework': 'conic-gradient(#111 0 25%, #eee 0 50%, #111 0 75%, #eee 0) 0 0 / 16px 16px',
+      'Toggle airplane mode': 'linear-gradient(160deg, #eee 0 45%, #777 45% 55%, #222 55%)',
+      'Clear thumbnail cache': 'radial-gradient(circle, #111 2px, transparent 2.5px) 0 0 / 9px 9px, #d8d8d8',
+      'Wi-Fi on / off': 'repeating-radial-gradient(circle at 50% 100%, #111 0 4px, #eee 4px 10px)',
+      'Night mode': 'radial-gradient(circle at 64% 34%, #eee 0 16%, #111 17%)',
+      'Sync KOReader stats': 'linear-gradient(90deg, #111 0 20%, #555 20% 40%, #999 40% 60%, #ccc 60% 80%, #eee 80%)'
+    };
     const tab = (name, on, href) => ({ name, href, weight: on ? 600 : 400, bar: on ? '#111' : 'transparent' });
     return {
-      pins: [
-        { name: 'Jobman', mono: 'Jb' },
-        { name: 'KOReader', mono: 'KO' },
-        { name: 'USBNet', mono: 'Un' },
-        { name: 'Screenshot', mono: 'Ss' }
-      ],
+      pins: ['Jobman', 'KOReader', 'USBNet', 'Screenshot'].map((name) => ({ name, art: ART[name] })),
       shelves: [
         { name: 'Reading', mix: '2 KUAL · 3 scriptlets, 1 also in library' },
         { name: 'System & tweaks', mix: '4 KUAL · 5 scriptlets, 2 also in library' },
