@@ -27,7 +27,12 @@ use look::Look;
 use screens::*;
 use std::{
     collections::{BTreeSet, HashMap, HashSet},
-    sync::{Arc, mpsc::Sender},
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicBool, AtomicUsize, Ordering},
+        mpsc::Sender,
+    },
+    time::{Duration, Instant},
 };
 
 /// More than anyone reads on an e-ink screen; the rest is dropped from the top.
@@ -226,6 +231,16 @@ pub struct App {
     quit: bool,
     /// What to run once the window is gone.
     handover: Option<What>,
+    /// For bringing Kelpie back after what it ran has covered it.
+    watch: Arc<Watching>,
+}
+
+/// What the thread watching the Kindle's apps needs to know.
+#[derive(Default)]
+struct Watching {
+    on: AtomicBool,
+    live: AtomicUsize,
+    ended: Mutex<Option<Instant>>,
 }
 
 impl App {
@@ -258,6 +273,7 @@ impl App {
             dirty: true,
             quit: false,
             handover: None,
+            watch: Arc::default(),
             places,
             settings,
         };
@@ -770,6 +786,8 @@ impl App {
                     refresh,
                 });
                 self.note(id, name, None, vec![]);
+                self.watch.live.fetch_add(1, Ordering::SeqCst);
+                self.watch_apps();
                 if shown {
                     self.push(Page::Output(index));
                 } else {
@@ -777,6 +795,45 @@ impl App {
                 }
             }
             Err(e) => self.say(format!("{name}: {e}")),
+        }
+    }
+
+    /// Watches what is in front, on the Kindle, while something just started might cover Kelpie.
+    fn watch_apps(&self) {
+        let own = self.places.documents.join("Kelpie.sh");
+        if !kindle::real() || !own.exists() || self.watch.on.swap(true, Ordering::SeqCst) {
+            return;
+        }
+        let (watching, send) = (self.watch.clone(), self.send.clone());
+        std::thread::spawn(move || {
+            let mut w = kindle::Watch::new(kindle::active());
+            loop {
+                std::thread::sleep(Duration::from_secs(1));
+                let ended = watching.ended.lock().unwrap().map(|t| t.elapsed().as_secs() as u32);
+                match w.saw(&kindle::active(), watching.live.load(Ordering::SeqCst), ended) {
+                    kindle::Next::Wait => continue,
+                    kindle::Next::Stop => break,
+                    kindle::Next::Reopen => {
+                        let _ = send.send(Msg::Done(Box::new(App::came_back)));
+                        kindle::open_scriptlet(&own);
+                        break;
+                    }
+                }
+            }
+            watching.on.store(false, Ordering::SeqCst);
+        });
+    }
+
+    /// Back in front after what it ran covered it. A page of nothing, from a scriptlet that
+    /// started an app and ended, isn't worth coming back to.
+    fn came_back(&mut self) {
+        if let Some(Page::Output(i)) = self.top()
+            && let Some(r) = self.runs.get(*i)
+            && r.ended == Some(Some(0))
+            && r.lines.is_empty()
+            && r.line.is_empty()
+        {
+            self.pop();
         }
     }
 
@@ -799,6 +856,8 @@ impl App {
                 }
             }
             Out::Ended(code) => {
+                self.watch.live.fetch_sub(1, Ordering::SeqCst);
+                *self.watch.ended.lock().unwrap() = Some(Instant::now());
                 r.ended = Some(code);
                 r.job = None;
                 let mut tail = r.lines.clone();
@@ -1454,7 +1513,7 @@ impl App {
                 let l = ui.look;
                 ui.c.text(ui.f, l.body(19.0), M, y + 20.0, Align::Left, look::SOFT, &state);
                 let bottom = h - TAB_BAR - 64.0;
-                let total = ui.output(y + 38.0, bottom, &lines, self.back);
+                let total = ui.output(y + 38.0, bottom, &lines, self.back, running);
                 let fits = (((bottom - y - 38.0 - 24.0) / 23.0) as usize).max(1);
                 scroll = (total, fits);
                 let yes = if running { ("Stop", Some(Tap::Stop)) } else { ("Run again", Some(Tap::Run)) };

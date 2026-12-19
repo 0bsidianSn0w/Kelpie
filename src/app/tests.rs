@@ -223,3 +223,23 @@ fn tidy_says_why_one_must_stay() {
     app.tap(Tap::Details(i));
     assert!(matches!(app.top(), Some(Page::Item(id)) if id.contains("jobman")));
 }
+
+#[test]
+fn coming_back_skips_a_page_of_nothing() {
+    let (mut app, rx, _t) = app();
+    app.tap(Tap::TidyNo);
+    let jobman = id(&app, "Jobman");
+    let path = app.places.documents.join("jobman.sh");
+    fs::write(&path, "# Name: Jobman\nexit 0\n").unwrap();
+    app.start(&jobman, false);
+    wait(&mut app, &rx, |a| a.runs[0].ended.is_some());
+    assert_eq!(app.watch.live.load(Ordering::SeqCst), 0);
+    app.came_back();
+    assert!(app.stack.is_empty());
+    // One that printed something stays to be read.
+    app.start(&jobman, false);
+    app.runs[1].lines.push("Done".into());
+    wait(&mut app, &rx, |a| a.runs[1].ended.is_some());
+    app.came_back();
+    assert_eq!(app.top(), Some(&Page::Output(1)));
+}

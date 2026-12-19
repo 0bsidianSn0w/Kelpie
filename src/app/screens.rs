@@ -459,7 +459,7 @@ impl Ui<'_> {
 
     /// What a command printed, as much of the end as fits, `back` lines up from the end.
     /// Returns how many lines it took, so that turning pages knows how far there is to go.
-    pub fn output(&mut self, top: f32, bottom: f32, lines: &[String], back: usize) -> usize {
+    pub fn output(&mut self, top: f32, bottom: f32, lines: &[String], back: usize, running: bool) -> usize {
         let l = self.look;
         let (x, w) = (M, self.c.w - M * 2.0);
         let r = if l == Look::Marble { 0.0 } else { 12.0 };
@@ -495,7 +495,8 @@ impl Ui<'_> {
             self.text(t, x + 16.0, top + 30.0 + i as f32 * gap, Align::Left, INK, s);
         }
         if shown.is_empty() {
-            self.text(l.body(18.0), x + 16.0, top + 32.0, Align::Left, SOFT, "Nothing printed yet.");
+            let none = if running { "Nothing printed yet." } else { "It printed nothing." };
+            self.text(l.body(18.0), x + 16.0, top + 32.0, Align::Left, SOFT, none);
         }
         if shown.len() > fits {
             let pages = shown.len().div_ceil(fits);

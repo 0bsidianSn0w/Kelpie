@@ -22,6 +22,11 @@ scriptlets out of the library. See README.md.
   from `documents/jobman.sh`); add any others found there. `doubt()` reads a script for signs it depends on
   where it is (its own documents path, `dirname "$0"`, its `.sdr`) and Kelpie warns before hiding those.
   `kelpie list` prints both verdicts, for checking real scriptlets for false alarms.
+- The library opens a scriptlet with `lipc-set-prop com.lab126.appmgrd start
+  app://tech.hackerdude.shell_integration.launcher/<url-encoded path>`. An app that takes over (Jobman starts
+  `com.lab126.webview`) has the launcher stopped, and closing it goes home; so does an app with its own window
+  (Jellied Eel) as it exits. Kelpie keeps running behind, and `kindle::Watch` reopens `documents/Kelpie.sh`
+  then. Going home while something still runs leaves Kelpie be.
 - KUAL: kual-next is GPL-3 (fine, Kelpie is too), KUALA is CC0. Formats are in `src/kual.rs`.
 - Discord wasn't read: it needs an account.
 
