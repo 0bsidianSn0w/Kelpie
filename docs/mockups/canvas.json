@@ -1,0 +1,100 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-19T12:02:33Z"
+ },
+ "title": "Kelpie mock-ups",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 600,
+   "h": 800,
+   "title": "1 \u00b7 Home",
+   "is_interactive": true
+  },
+  "Shelf.dc.html": {
+   "x": 680,
+   "y": 0,
+   "w": 600,
+   "h": 800,
+   "title": "2 \u00b7 A shelf: KUAL and scriptlets together",
+   "is_interactive": true
+  },
+  "Extension.dc.html": {
+   "x": 1360,
+   "y": 0,
+   "w": 600,
+   "h": 800,
+   "title": "3 \u00b7 Inside a KUAL extension",
+   "is_interactive": true
+  },
+  "Details.dc.html": {
+   "x": 2040,
+   "y": 0,
+   "w": 600,
+   "h": 800,
+   "title": "4 \u00b7 Item details: hide from library",
+   "is_interactive": true
+  },
+  "Running.dc.html": {
+   "x": 2720,
+   "y": 0,
+   "w": 600,
+   "h": 800,
+   "title": "5 \u00b7 Running, with live output"
+  },
+  "Tidy.dc.html": {
+   "x": 3400,
+   "y": 0,
+   "w": 600,
+   "h": 800,
+   "title": "6 \u00b7 Tidy the library (first run)",
+   "is_interactive": true
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Shelf.dc.html",
+  "Extension.dc.html",
+  "Details.dc.html",
+  "Running.dc.html",
+  "Tidy.dc.html"
+ ],
+ "notes": {
+  "t1": {
+   "x": 0,
+   "y": -300,
+   "text": "Kelpie: one launcher for KUAL extensions and scriptlets",
+   "kind": "title1",
+   "maxW": 4000
+  },
+  "n1": {
+   "x": 0,
+   "y": 920,
+   "w": 560,
+   "text": "How hiding works: Kelpie keeps 'Kelpie only' scriptlets in /mnt/us/kelpie/scriptlets instead of documents/, so the library never indexes them. Showing one again moves it back. Kelpie itself is the one scriptlet left on the home screen (plus a KUAL entry for people who still launch from there).",
+   "fill": "teal"
+  },
+  "n2": {
+   "x": 680,
+   "y": 920,
+   "w": 560,
+   "text": "One model for both kinds: a KUAL menu.json item and a scriptlet .sh both become an 'action' with a name, a source and a shelf. KUAL extensions keep their own nested menus (artboard 3) but can be flattened or have single items pinned.",
+   "fill": "yellow"
+  },
+  "n3": {
+   "x": 1360,
+   "y": 920,
+   "w": 560,
+   "text": "Ideas for later: per-action 'ask before running'; long-press for details; recent and most-used lists; a home-screen widget row; run at boot / on wake hooks; export a shelf layout to share with someone else's Kindle.",
+   "fill": "purple"
+  }
+ },
+ "designSystems": []
+}

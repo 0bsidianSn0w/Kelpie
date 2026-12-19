@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Item details</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#111;text-decoration:none}a:hover{color:#000}
+button{font-family:inherit}
+</style>
+</helmet>
+<div style="width: 600px; height: 800px; box-sizing: border-box; background: #fff; color: #111; font-family: Jost, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+  <div style="display: flex; align-items: center; gap: 8px; padding: 22px 22px 0">
+    <a href="Shelf.dc.html" aria-label="Back" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="1.8" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></a>
+    <span style="font-size: 16px; color: #555">System &amp; tweaks</span>
+  </div>
+
+  <div style="display: flex; gap: 18px; align-items: center; padding: 12px 30px 0">
+    <span style="width: 72px; height: 72px; border-radius: 18px; background: #111; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: 600; flex: none">Jb</span>
+    <div style="display: flex; flex-direction: column; gap: 2px">
+      <h1 style="margin: 0; font-size: 32px; font-weight: 600; line-height: 1.1">Jobman</h1>
+      <span style="font-size: 15px; color: #444">Scriptlet · list and stop running processes</span>
+    </div>
+  </div>
+
+  <div style="padding: 24px 30px 8px; font-size: 16px; font-weight: 600; color: #444">Where it shows</div>
+  <div role="radiogroup" aria-label="Where it shows" style="display: flex; flex-direction: column; gap: 10px; padding: 0 30px">
+    <sc-for list="{{places}}" as="p" hint-placeholder-count="3">
+      <button role="radio" aria-checked="{{p.on}}" onClick="{{p.pick}}" style="display: flex; gap: 14px; align-items: center; text-align: left; padding: 12px 16px; border: {{p.border}}; border-radius: 12px; background: #fff; color: #111">
+        <span style="width: 22px; height: 22px; border: 2px solid #111; border-radius: 11px; display: flex; align-items: center; justify-content: center; flex: none"><span style="width: 12px; height: 12px; border-radius: 6px; background: {{p.dot}}"></span></span>
+        <span style="display: flex; flex-direction: column; gap: 2px">
+          <span style="font-size: 18px; font-weight: 500">{{p.name}}</span>
+          <span style="font-size: 14px; color: #555">{{p.note}}</span>
+        </span>
+      </button>
+    </sc-for>
+  </div>
+
+  <div style="display: flex; flex-direction: column; margin: 18px 30px 0; border-top: 1px solid #111">
+    <sc-for list="{{opts}}" as="o" hint-placeholder-count="4">
+      <div style="display: flex; align-items: center; height: 54px; border-bottom: 1px solid #ccc; font-size: 18px">
+        <span style="flex: 1">{{o.name}}</span>
+        <span style="font-size: 16px; color: #333">{{o.value}}</span>
+        <sc-if value="{{o.toggle}}" hint-placeholder-val="{{true}}">
+          <span style="width: 50px; height: 28px; border-radius: 14px; border: 2px solid #111; background: {{o.track}}; display: flex; align-items: center; justify-content: {{o.side}}; padding: 0 3px; box-sizing: border-box"><span style="width: 18px; height: 18px; border-radius: 9px; background: {{o.knob}}"></span></span>
+        </sc-if>
+      </div>
+    </sc-for>
+  </div>
+
+  <div style="padding: 14px 30px 0; font-size: 14px; color: #444; line-height: 1.4">File: <span style="font-family: monospace; font-size: 13px; color: #111">{{path}}</span></div>
+
+  <div style="margin-top: auto; padding: 0 30px 24px; display: flex; gap: 12px">
+    <button style="flex: 1; height: 52px; border: 1.5px solid #111; border-radius: 26px; background: #fff; font-size: 17px; color: #111">Rename</button>
+    <a href="Running.dc.html" style="flex: 2; height: 52px; border-radius: 26px; background: #111; font-size: 17px; color: #fff; display: flex; align-items: center; justify-content: center">Run Jobman</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":600,"height":800}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { place: 1 }; }
+  renderVals() {
+    const list = [
+      { name: 'Library and Kelpie', note: 'Stays in documents/, as it is today', path: '/mnt/us/documents/jobman.sh' },
+      { name: 'Kelpie only', note: 'Moved out of the library; only Kelpie runs it', path: '/mnt/us/kelpie/scriptlets/jobman.sh' },
+      { name: 'Turned off', note: 'Kept, but not shown anywhere', path: '/mnt/us/kelpie/off/jobman.sh' }
+    ];
+    const tg = (name, on) => ({ name, value: '', toggle: true, track: on ? '#111' : '#fff', knob: on ? '#fff' : '#111', side: on ? 'flex-end' : 'flex-start' });
+    return {
+      places: list.map((p, i) => ({ ...p, on: String(this.state.place === i), border: this.state.place === i ? '2px solid #111' : '1px solid #999', dot: this.state.place === i ? '#111' : 'transparent', pick: () => this.setState({ place: i }) })),
+      path: list[this.state.place].path,
+      opts: [
+        { name: 'Shelf', value: 'System & tweaks ›', toggle: false },
+        tg('Pinned to Home', true),
+        tg('Ask before running', false),
+        tg('Show output while running', true)
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

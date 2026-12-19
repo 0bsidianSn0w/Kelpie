@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Inside a KUAL extension</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#111;text-decoration:none}a:hover{color:#000}
+button{font-family:inherit}
+</style>
+</helmet>
+<div style="width: 600px; height: 800px; box-sizing: border-box; background: #fff; color: #111; font-family: Jost, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+  <div style="display: flex; align-items: center; gap: 8px; padding: 22px 22px 0">
+    <a href="Shelf.dc.html" aria-label="Back" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="1.8" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></a>
+    <div style="display: flex; flex-direction: column; flex: 1">
+      <span style="font-size: 14px; color: #555">System &amp; tweaks › KUAL extension</span>
+      <h1 style="margin: 0; font-size: 30px; font-weight: 600; line-height: 1.1">Helper</h1>
+    </div>
+  </div>
+
+  <div style="margin: 16px 30px 0; padding: 12px 16px; border: 1.5px dashed #555; border-radius: 12px; display: flex; gap: 12px; align-items: center">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v6M12 7.5v.5"></path></svg>
+    <span style="font-size: 15px; line-height: 1.35; color: #222">Read from <span style="font-family: monospace; font-size: 14px">extensions/helper/menu.json</span>. Tap a pin to lift any item onto Home or into another shelf.</span>
+  </div>
+
+  <div style="display: flex; flex-direction: column; margin: 14px 30px 0; border-top: 1px solid #111">
+    <sc-for list="{{rows}}" as="r" hint-placeholder-count="9">
+      <div style="display: flex; align-items: center; gap: 12px; height: 58px; border-bottom: 1px solid #ccc; padding-left: {{r.indent}}">
+        <span style="flex: 1; font-size: {{r.size}}; font-weight: {{r.weight}}; color: {{r.color}}">{{r.name}}</span>
+        <sc-if value="{{r.sub}}" hint-placeholder-val="{{false}}">
+          <span style="font-size: 14px; color: #555">{{r.count}}</span>
+        </sc-if>
+        <button aria-label="Pin {{r.name}}" style="width: 44px; height: 44px; border: 0; background: none; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="{{r.pinFill}}" stroke="#111" stroke-width="1.7" aria-hidden="true"><path d="M9 3h6l-1 6 4 3v2H6v-2l4-3z"></path><path d="M12 14v7"></path></svg></button>
+      </div>
+    </sc-for>
+  </div>
+
+  <div style="margin-top: auto; padding: 0 30px 24px; display: flex; gap: 12px">
+    <button style="flex: 1; height: 52px; border: 1.5px solid #111; border-radius: 26px; background: #fff; font-size: 17px; color: #111">Flatten into shelf</button>
+    <button style="flex: 1; height: 52px; border: 0; border-radius: 26px; background: #111; font-size: 17px; color: #fff">Open as KUAL would</button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":600,"height":800}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const item = (name, pinned) => ({ name, indent: '0px', size: '19px', weight: 400, color: '#111', sub: false, count: '', pinFill: pinned ? '#111' : 'none' });
+    const sub = (name, count) => ({ name, indent: '0px', size: '19px', weight: 600, color: '#111', sub: true, count, pinFill: 'none' });
+    const child = (name, pinned) => ({ ...item(name, pinned), indent: '26px', size: '17px', color: '#333' });
+    return {
+      rows: [
+        item('Restart framework', false),
+        item('Rename OTA binaries', true),
+        item('Show uptime', false),
+        sub('USBNetwork', '3 items, open'),
+        child('Toggle USBNet', true),
+        child('Enable SSH at boot', false),
+        child('Show IP address', false),
+        sub('Developer', '4 items ›'),
+        item('Reboot', false)
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>
