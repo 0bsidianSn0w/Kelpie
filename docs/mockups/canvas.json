@@ -56,6 +56,14 @@
    "h": 800,
    "title": "6 \u00b7 Tidy the library (first run)",
    "is_interactive": true
+  },
+  "Library.dc.html": {
+   "x": 4080,
+   "y": 0,
+   "w": 600,
+   "h": 800,
+   "title": "7 \u00b7 Library tab: every scriptlet, wherever it lives",
+   "is_interactive": true
   }
  },
  "order": [
@@ -64,7 +72,8 @@
   "Extension.dc.html",
   "Details.dc.html",
   "Running.dc.html",
-  "Tidy.dc.html"
+  "Tidy.dc.html",
+  "Library.dc.html"
  ],
  "notes": {
   "t1": {

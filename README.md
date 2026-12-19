@@ -17,4 +17,4 @@ KUAL's better-looking cousin: one launcher on a jailbroken Kindle for both KUAL 
 ## Mock-ups
 
 `docs/mockups/` holds the design canvas (Home, a shelf, inside a KUAL extension, item details, running,
-first-run tidy). They follow the "Quiet" look of `../jellied-eel`.
+first-run tidy, and a Library tab listing every scriptlet, in the library or not). They follow the "Quiet" look of `../jellied-eel`.

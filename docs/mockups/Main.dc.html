@@ -62,7 +62,7 @@ button{font-family:inherit}
 
   <nav style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid #bbb; height: 64px">
     <sc-for list="{{tabs}}" as="t" hint-placeholder-count="4">
-      <span style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; font-size: 17px; font-weight: {{t.weight}}; color: #111">{{t.name}}<span style="width: 36px; height: 3px; border-radius: 2px; background: {{t.bar}}"></span></span>
+      <a href="{{t.href}}" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; font-size: 17px; font-weight: {{t.weight}}; color: #111">{{t.name}}<span style="width: 36px; height: 3px; border-radius: 2px; background: {{t.bar}}"></span></a>
     </sc-for>
   </nav>
 </div>
@@ -70,7 +70,7 @@ button{font-family:inherit}
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":600,"height":800}}'>
 class Component extends DCLogic {
   renderVals() {
-    const tab = (name, on) => ({ name, weight: on ? 600 : 400, bar: on ? '#111' : 'transparent' });
+    const tab = (name, on, href) => ({ name, href, weight: on ? 600 : 400, bar: on ? '#111' : 'transparent' });
     return {
       pins: [
         { name: 'Jobman', mono: 'Jb' },
@@ -79,13 +79,13 @@ class Component extends DCLogic {
         { name: 'Screenshot', mono: 'Ss' }
       ],
       shelves: [
-        { name: 'Reading', mix: '2 KUAL · 3 scriptlets' },
-        { name: 'System & tweaks', mix: '4 KUAL · 5 scriptlets' },
-        { name: 'Network', mix: '2 KUAL · 2 scriptlets' },
+        { name: 'Reading', mix: '2 KUAL · 3 scriptlets, 1 also in library' },
+        { name: 'System & tweaks', mix: '4 KUAL · 5 scriptlets, 2 also in library' },
+        { name: 'Network', mix: '2 KUAL · 2 scriptlets, both in library' },
         { name: 'Jailbreak & hotfix', mix: '3 KUAL' },
         { name: 'Unsorted', mix: '6 new since last week' }
       ],
-      tabs: [tab('Home', true), tab('All', false), tab('Recent', false), tab('Library', false)]
+      tabs: [tab('Home', true, 'Main.dc.html'), tab('All', false, 'Shelf.dc.html'), tab('Recent', false, 'Running.dc.html'), tab('Library', false, 'Library.dc.html')]
     };
   }
 }
