@@ -150,10 +150,11 @@ fn walk(root: &Path, dir: &Path, depth: usize, out: &mut Vec<PathBuf>) {
         let Ok(kind) = e.file_type() else { continue };
         if kind.is_dir() && depth < 8 {
             walk(root, &path, depth + 1, out);
-        } else if kind.is_file() && name.ends_with(".sh") {
-            if let Ok(rel) = path.strip_prefix(root) {
-                out.push(rel.to_path_buf());
-            }
+        } else if kind.is_file()
+            && name.ends_with(".sh")
+            && let Ok(rel) = path.strip_prefix(root)
+        {
+            out.push(rel.to_path_buf());
         }
     }
 }
@@ -208,11 +209,7 @@ pub fn icon_bytes(s: &Scriptlet, p: &Places) -> Option<Vec<u8>> {
         return base64::engine::general_purpose::STANDARD_NO_PAD.decode(data).ok();
     }
     let path = Path::new(icon);
-    let path = if path.is_absolute() {
-        path.to_path_buf()
-    } else {
-        s.path(p).parent()?.join(path)
-    };
+    let path = if path.is_absolute() { path.to_path_buf() } else { s.path(p).parent()?.join(path) };
     // On a computer, a Kindle's absolute paths are looked for in the stand-in USB drive.
     let path = match path.strip_prefix(crate::kindle::USB) {
         Ok(rest) if !crate::kindle::real() => p.usb.join(rest),

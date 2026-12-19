@@ -117,6 +117,7 @@ pub fn now() -> i64 {
 }
 
 /// A time in words, by the Kindle's own clock.
+#[allow(deprecated)] // time_t is what localtime_r takes, whatever its size.
 pub fn clock(t: i64) -> String {
     // SAFETY: both are valid for the call, and `tm` is plain data.
     let parts = |t: i64| unsafe {
@@ -138,7 +139,10 @@ pub fn clock(t: i64) -> String {
 mod tests {
     #[test]
     fn names_models_as_kual_does() {
-        assert_eq!(super::model_from("viewWidth=1072;deviceName='Kindle PaperWhite 5';"), "KindlePaperWhite5");
+        assert_eq!(
+            super::model_from("viewWidth=1072;deviceName='Kindle PaperWhite 5';"),
+            "KindlePaperWhite5"
+        );
         assert_eq!(super::model_from("deviceName='Basic 4'\n"), "KindleBasic4");
         assert_eq!(super::model_from(""), "Unknown");
     }

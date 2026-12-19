@@ -31,7 +31,11 @@ impl What {
     /// A scriptlet, run as the library runs it.
     pub fn scriptlet(path: &Path, hooks: bool) -> What {
         let p = quote(&path.to_string_lossy());
-        let command = if hooks { format!("sh -l -c {}", quote(&format!(". {p}; on_run"))) } else { format!("sh -l {p}") };
+        let command = if hooks {
+            format!("sh -l -c {}", quote(&format!(". {p}; on_run")))
+        } else {
+            format!("sh -l {p}")
+        };
         What { command, cwd: path.parent().unwrap_or(Path::new("/")).to_path_buf() }
     }
 
@@ -66,7 +70,6 @@ pub enum Out {
 /// One that is running.
 pub struct Job {
     group: i32,
-    pub started: Instant,
 }
 
 impl Job {
@@ -146,10 +149,10 @@ pub fn start(what: &What, tell: impl Fn(Out) + Send + 'static) -> Result<Job, St
         let mut ended: Option<(Instant, Option<i32>)> = None;
         loop {
             std::thread::sleep(EVERY.min(Duration::from_millis(100)));
-            if ended.is_none() {
-                if let Ok(Some(status)) = child.try_wait() {
-                    ended = Some((Instant::now(), status.code()));
-                }
+            if ended.is_none()
+                && let Ok(Some(status)) = child.try_wait()
+            {
+                ended = Some((Instant::now(), status.code()));
             }
             let (send, closed) = {
                 let mut b = buf.lock().unwrap();
@@ -164,22 +167,22 @@ pub fn start(what: &What, tell: impl Fn(Out) + Send + 'static) -> Result<Job, St
                 // Gather the next lot for a while.
                 std::thread::sleep(EVERY);
             }
-            if let Some((at, code)) = ended {
-                if closed || at.elapsed() > AFTER {
-                    let rest = {
-                        let mut b = buf.lock().unwrap();
-                        b.changed.then(|| (std::mem::take(&mut b.done), b.line.clone()))
-                    };
-                    if let Some((done, line)) = rest {
-                        tell(Out::Lines(done, line));
-                    }
-                    tell(Out::Ended(code));
-                    return;
+            if let Some((at, code)) = ended
+                && (closed || at.elapsed() > AFTER)
+            {
+                let rest = {
+                    let mut b = buf.lock().unwrap();
+                    b.changed.then(|| (std::mem::take(&mut b.done), b.line.clone()))
+                };
+                if let Some((done, line)) = rest {
+                    tell(Out::Lines(done, line));
                 }
+                tell(Out::Ended(code));
+                return;
             }
         }
     });
-    Ok(Job { group, started: Instant::now() })
+    Ok(Job { group })
 }
 
 /// Runs a command that takes over the screen, and waits for it to finish.
@@ -212,7 +215,10 @@ mod tests {
 
     #[test]
     fn catches_output_as_it_comes() {
-        let w = What { command: "echo one; echo two >&2; printf '10%%\\r50%%\\r'; printf 'end'; exit 3".into(), cwd: "/".into() };
+        let w = What {
+            command: "echo one; echo two >&2; printf '10%%\\r50%%\\r'; printf 'end'; exit 3".into(),
+            cwd: "/".into(),
+        };
         let (lines, last, code, _) = gather(&w);
         assert_eq!(lines, ["one", "two"]);
         assert_eq!(last, "end");
@@ -221,7 +227,10 @@ mod tests {
 
     #[test]
     fn sends_in_batches() {
-        let w = What { command: "for i in 1 2 3 4 5 6 7 8 9 10; do echo $i; sleep 0.1; done".into(), cwd: "/".into() };
+        let w = What {
+            command: "for i in 1 2 3 4 5 6 7 8 9 10; do echo $i; sleep 0.1; done".into(),
+            cwd: "/".into(),
+        };
         let (lines, _, code, batches) = gather(&w);
         assert_eq!(lines.len(), 10);
         assert_eq!(code, Some(0));
@@ -240,8 +249,10 @@ mod tests {
     #[test]
     fn stops() {
         let (tx, rx) = channel();
-        let job = start(&What { command: "echo hi; sleep 30".into(), cwd: "/".into() }, move |o| tx.send(o).unwrap())
-            .unwrap();
+        let job = start(&What { command: "echo hi; sleep 30".into(), cwd: "/".into() }, move |o| {
+            tx.send(o).unwrap()
+        })
+        .unwrap();
         std::thread::sleep(Duration::from_millis(300));
         job.stop();
         let ended = rx.iter().find_map(|o| match o {

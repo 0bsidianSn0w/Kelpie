@@ -34,10 +34,6 @@ pub struct Entry {
     pub checked: bool,
     /// The menus are read again afterwards, as running it may change them.
     pub refresh: bool,
-    /// KUAL shows the command it ran.
-    pub status: bool,
-    /// KUAL shows the time it ran.
-    pub date: bool,
     pub internal: Option<Internal>,
     pub children: Vec<Entry>,
     condition: Option<String>,
@@ -87,7 +83,8 @@ struct Facts<'a> {
 pub fn load(dir: &Path, model: &str) -> Menu {
     let mut menu = Menu { config: read_config(&dir.join("KUAL.cfg")), ..Menu::default() };
     let cfg = |k: &str| menu.config.get(k).cloned();
-    let depth = cfg("search_depth").and_then(|d| d.parse().ok()).filter(|d| (1..=10).contains(d)).unwrap_or(2);
+    let depth =
+        cfg("search_depth").and_then(|d| d.parse().ok()).filter(|d| (1..=10).contains(d)).unwrap_or(2);
     let follow = !cfg("nofollow").is_some_and(|v| v.eq_ignore_ascii_case("true"));
     let exclude = cfg("search_exclude_paths").filter(|v| !v.is_empty()).unwrap_or_else(|| "system".into());
     let exclude: Vec<&str> = exclude.split(';').map(str::trim).filter(|s| !s.is_empty()).collect();
@@ -99,13 +96,14 @@ pub fn load(dir: &Path, model: &str) -> Menu {
     let mut order = 0;
     for file in found {
         let shown = file.strip_prefix(dir).unwrap_or(&file).to_string_lossy().into_owned();
-        let (id, menus) = match fs::read_to_string(&file).map_err(|e| e.to_string()).and_then(|x| read_xml(&x)) {
-            Ok(r) => r,
-            Err(e) => {
-                menu.problems.push((shown, e));
-                continue;
-            }
-        };
+        let (id, menus) =
+            match fs::read_to_string(&file).map_err(|e| e.to_string()).and_then(|x| read_xml(&x)) {
+                Ok(r) => r,
+                Err(e) => {
+                    menu.problems.push((shown, e));
+                    continue;
+                }
+            };
         let cwd = file.parent().unwrap_or(dir).to_path_buf();
         let folder = cwd.file_name().map_or_else(String::new, |n| n.to_string_lossy().into_owned());
         if menus.is_empty() {
@@ -153,10 +151,8 @@ fn read_config(path: &Path) -> HashMap<String, String> {
         let Some((k, v)) = line.split_once('=') else { continue };
         let Some(k) = k.trim().strip_prefix("KUAL_").filter(|k| !k.is_empty()) else { continue };
         let v = v.trim();
-        let v = ['"', '\'']
-            .iter()
-            .find_map(|q| v.strip_prefix(*q).and_then(|v| v.strip_suffix(*q)))
-            .unwrap_or(v);
+        let v =
+            ['"', '\''].iter().find_map(|q| v.strip_prefix(*q).and_then(|v| v.strip_suffix(*q))).unwrap_or(v);
         out.insert(k.to_string(), v.to_string());
     }
     out
@@ -227,7 +223,8 @@ fn read_menu(
     problems: &mut Vec<(String, String)>,
 ) -> Result<Vec<Entry>, String> {
     let text = fs::read_to_string(path).map_err(|e| format!("It can't be read: {e}"))?;
-    let json: Value = serde_json::from_str(&relax(&text)).map_err(|e| format!("Its JSON can't be read: {e}"))?;
+    let json: Value =
+        serde_json::from_str(&relax(&text)).map_err(|e| format!("Its JSON can't be read: {e}"))?;
     let items = json.get("items").and_then(Value::as_array).ok_or("It has no list of items.")?;
     let shown = path.to_string_lossy().into_owned();
     let mut out = vec![];
@@ -300,8 +297,6 @@ fn entry(
         exitmenu: flag("exitmenu", true),
         checked: flag("checked", false),
         refresh: flag("refresh", false),
-        status: flag("status", true),
-        date: flag("date", false),
         internal,
         children: vec![],
         condition: s("if"),
@@ -336,9 +331,7 @@ fn relax(text: &str) -> String {
                 in_string = true;
                 out.push(c);
             }
-            '/' if chars.peek() == Some(&'/') => {
-                while chars.next_if(|c| *c != '\n').is_some() {}
-            }
+            '/' if chars.peek() == Some(&'/') => while chars.next_if(|c| *c != '\n').is_some() {},
             '/' if chars.peek() == Some(&'*') => {
                 chars.next();
                 let mut last = ' ';
@@ -429,7 +422,8 @@ fn name_ids(items: &mut [Entry], above: &str) {
 
 /// KUAL's conditions are written backwards, operands first: `"bin/x" -f "a" "b" -o &&`.
 fn condition(expr: &str, cwd: &Path, f: &Facts) -> Result<bool, String> {
-    const OPS: [&str; 13] = ["-ext", "-gg!", "-gg", "-g!", "-g", "-z!", "-e", "-f", "-m", "-o", "&&", "||", "!"];
+    const OPS: [&str; 13] =
+        ["-ext", "-gg!", "-gg", "-g!", "-g", "-z!", "-e", "-f", "-m", "-o", "&&", "||", "!"];
     let truth = |s: &str| !s.is_empty() && s != "0" && s != "false";
     let yes = |b: bool| if b { "1".to_string() } else { "0".to_string() };
     let path = |p: &str| if p.starts_with('/') { PathBuf::from(p) } else { cwd.join(p) };
@@ -600,7 +594,7 @@ mod tests {
         assert_eq!(names, ["Restart", "Only on a PW5", "Has a file", "Broken condition", "USBNet"]);
         let restart = m.find("kual:Helper/Restart").unwrap();
         assert_eq!(restart.command.as_deref(), Some("./bin/restart.sh now"));
-        assert!(!restart.exitmenu && restart.status);
+        assert!(!restart.exitmenu);
         assert_eq!(restart.cwd, root.join("helper"));
         assert!(m.find("kual:Helper/USBNet").unwrap().checked);
         assert_eq!(m.extensions, 2);
@@ -632,6 +626,9 @@ mod tests {
 
     #[test]
     fn relaxes_json() {
-        assert_eq!(relax("{\"a\": [1, 2,], // x\n \"b\": \"//,]\" /* y */}"), "{\"a\": [1, 2], \n \"b\": \"//,]\" }");
+        assert_eq!(
+            relax("{\"a\": [1, 2,], // x\n \"b\": \"//,]\" /* y */}"),
+            "{\"a\": [1, 2], \n \"b\": \"//,]\" }"
+        );
     }
 }

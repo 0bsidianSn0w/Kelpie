@@ -106,21 +106,14 @@ impl Settings {
         }
     }
 
-    /// Notes a run, or updates it if it's the one at the top.
+    /// Notes a run, or how one that was noted ended.
     pub fn ran(&mut self, r: Ran) {
-        if self.recent.first().is_some_and(|f| f.id == r.id && f.when == r.when) {
-            self.recent[0] = r;
+        if let Some(old) = self.recent.iter_mut().find(|f| f.id == r.id && f.when == r.when) {
+            *old = r;
         } else {
             self.recent.insert(0, r);
             self.recent.truncate(RECENT);
         }
-    }
-
-    /// A scriptlet keeps its id when it moves; anything else that changes ids goes through here.
-    pub fn forget(&mut self, id: &str) {
-        self.put(id, None);
-        self.pin(id, false);
-        self.ask.remove(id);
     }
 }
 
@@ -145,8 +138,5 @@ mod tests {
         let again = Settings::load(t.path());
         assert_eq!(again.shelves, s.shelves);
         assert_eq!(again.pins, ["sh:a.sh"]);
-        let mut again = again;
-        again.forget("sh:a.sh");
-        assert!(again.pins.is_empty() && again.shelf_of("sh:a.sh").is_none());
     }
 }
