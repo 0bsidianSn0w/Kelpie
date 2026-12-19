@@ -8,6 +8,8 @@ scriptlets out of the library. See README.md.
 - Library facts from Jellied Eel apply: a library entry runs `sh_integration_launcher`, home comes back
   when the script ends (so `launch.sh` waits), and writing to a `.sh` in `documents` drops it from the
   library for ~15 s.
+- Public at `github.com/0bsidianSn0w/Kelpie` (remote `github`, the user's key; `core.sshCommand` picks it
+  for github.com). Released in ididathing; KPM only upgrades to a higher version.
 
 ## Facts found (sh_integration and KUAL)
 - KindleModding/sh_integration has **no licence**: facts only, no code. Headers are read from the first 6
