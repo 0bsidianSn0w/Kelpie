@@ -1,6 +1,6 @@
 #!/bin/sh
 # Name: Kelpie
-# Author: awkgnu
+# Author: Extensions and scriptlets
 # DontUseFBInk
 # Icon: data:image/png;base64,@ICON@
 # Kelpie scriptlet
